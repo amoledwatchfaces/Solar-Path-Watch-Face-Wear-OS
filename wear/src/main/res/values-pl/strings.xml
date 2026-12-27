@@ -98,4 +98,6 @@
     <string name="solar_graph_widget_desc">24-godzinny wykres pozycji słońca i horyzontu</string>
     <string name="widget_location_not_set">Ustaw lokalizację w aplikacji</string>
     <string name="night_label">Noc</string>
+    <string name="catalog_app_title">Watch Face Catalog</string>
+    <string name="catalog_app_subtitle">210+ tarcz</string>
 </resources>

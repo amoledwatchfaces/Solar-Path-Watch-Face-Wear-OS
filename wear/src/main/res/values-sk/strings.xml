@@ -98,4 +98,6 @@
     <string name="solar_graph_widget_desc">24-hodinový graf polohy slnka a horizontu</string>
     <string name="widget_location_not_set">Nastavte polohu v aplikácii</string>
     <string name="night_label">Noc</string>
+    <string name="catalog_app_title">Watch Face Catalog</string>
+    <string name="catalog_app_subtitle">210+ ciferníkov</string>
 </resources>

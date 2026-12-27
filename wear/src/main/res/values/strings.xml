@@ -98,4 +98,6 @@
     <string name="solar_graph_widget_desc">24-hour sun position and horizon graph</string>
     <string name="widget_location_not_set">Set location in app</string>
     <string name="night_label">Night</string>
+    <string name="catalog_app_title">Watch Face Catalog</string>
+    <string name="catalog_app_subtitle">210+ watch faces</string>
 </resources>

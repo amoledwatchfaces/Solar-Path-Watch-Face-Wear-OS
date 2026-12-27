@@ -2,12 +2,14 @@
 package com.amoledwatchfaces.solarpath.presentation
 
 import android.Manifest
+import android.net.Uri
 import android.text.format.DateFormat
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -41,7 +43,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -508,6 +512,49 @@ fun MainScreen(
                     },
                     secondaryLabel = {
                         Text(text = BuildConfig.VERSION_NAME)
+                    }
+                )
+            }
+
+            // Watch Face Catalog Button
+            item(key = "watch_face_catalog") {
+                FilledTonalButton(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .transformedHeight(this, transformationSpec),
+                    transformation = SurfaceTransformation(transformationSpec),
+                    onClick = {
+                        val referrer = Uri.encode("utm_source=wear_utility&utm_medium=cross_sell&utm_campaign=solar_path")
+                        viewModel.openLinkOnPhone(
+                            "https://play.google.com/store/apps/details?id=com.amoledwatchfaces.catalog&referrer=$referrer"
+                        ) { success ->
+                            confirmationState = success
+                            showConfirmation = true
+                        }
+                    },
+                    icon = {
+                        Image(
+                            painter = painterResource(id = R.drawable.ic_catalog_app),
+                            contentDescription = stringResource(R.string.catalog_app_title),
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .size(32.dp)
+                                .clip(CircleShape)
+                        )
+                    },
+                    label = {
+                        Text(
+                            text = stringResource(R.string.catalog_app_title),
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    },
+                    secondaryLabel = {
+                        Text(
+                            text = stringResource(R.string.catalog_app_subtitle),
+                            maxLines = 1,
+                            modifier = Modifier.basicMarquee()
+                        )
                     }
                 )
             }

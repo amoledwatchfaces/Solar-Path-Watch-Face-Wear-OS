@@ -98,4 +98,6 @@
     <string name="solar_graph_widget_desc">24시간 태양 위치 및 지평선 그래프</string>
     <string name="widget_location_not_set">앱에서 위치를 설정하세요</string>
     <string name="night_label">밤</string>
+    <string name="catalog_app_title">Watch Face Catalog</string>
+    <string name="catalog_app_subtitle">210개+ 워치페이스</string>
 </resources>

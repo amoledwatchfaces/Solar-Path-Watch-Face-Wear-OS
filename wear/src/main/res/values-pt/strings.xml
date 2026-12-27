@@ -98,4 +98,6 @@
     <string name="solar_graph_widget_desc">Gráfico de 24 horas da posição do sol e do horizonte</string>
     <string name="widget_location_not_set">Definir localização no app</string>
     <string name="night_label">Noite</string>
+    <string name="catalog_app_title">Watch Face Catalog</string>
+    <string name="catalog_app_subtitle">210+ mostradores</string>
 </resources>

@@ -3,7 +3,7 @@ plugins {
     id ("org.jetbrains.kotlin.android") version ("2.4.10") apply false
     id ("org.jetbrains.kotlin.plugin.compose") version ("2.4.10") apply false
     id ("org.jetbrains.kotlin.plugin.parcelize") version ("2.4.10") apply false
-    id ("com.google.dagger.hilt.android") version ("2.60.1") apply false
+    id ("com.google.dagger.hilt.android") version ("2.61") apply false
     id ("com.google.devtools.ksp") version ("2.3.4") apply false
 }
 
@@ -14,12 +14,12 @@ tasks.register("clean", Delete::class) {
 
 buildscript {
     /** Set version for wear & watchface modules **/
-    extra.set("versionCode", 10000032)
-    extra.set("versionName", "1.3.2")
+    extra.set("versionCode", 10000033)
+    extra.set("versionName", "1.3.3")
     extra.set("namespace", "com.amoledwatchfaces.solarpath")
 
     dependencies {
-        classpath ("com.android.tools.build:gradle:9.4.1")
+        classpath ("com.android.tools.build:gradle:9.5.0")
         classpath ("org.jetbrains.kotlin:kotlin-serialization:2.4.21")
     }
     repositories {
