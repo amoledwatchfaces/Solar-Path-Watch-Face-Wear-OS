@@ -17,7 +17,6 @@ import androidx.compose.remote.creation.compose.layout.RemoteCanvas
 import androidx.compose.remote.creation.compose.layout.RemoteColumn
 import androidx.compose.remote.creation.compose.layout.RemoteComposable
 import androidx.compose.remote.creation.compose.layout.RemoteOffset
-import androidx.compose.remote.creation.compose.layout.RemotePaddingValues
 import androidx.compose.remote.creation.compose.layout.RemoteRow
 import androidx.compose.remote.creation.compose.layout.RemoteTime
 import androidx.compose.remote.creation.compose.modifier.RemoteModifier
@@ -177,21 +176,10 @@ fun SolarGraphWidgetContent(
     sunsetMinute: Float,
     noonMinute: Float
 ) {
-    RemoteCard(
-        modifier = RemoteModifier.fillMaxSize(),
-        colors = RemoteCardDefaults.cardColors(containerColor = RemoteColor(Color.TRANSPARENT)),
-        contentPadding = RemotePaddingValues(2.rdp),
-        onClick = rememberPendingIntentAction { context ->
-            val intent = Intent(context, MainActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            }
-            PendingIntent.getActivity(
-                context,
-                0,
-                intent,
-                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-            )
-        }
+    RemoteBox(
+        modifier = RemoteModifier
+            .fillMaxSize()
+            .padding(4f.rf)
     ) {
         RemoteColumn(
             modifier = RemoteModifier.fillMaxWidth().fillMaxHeight(),
@@ -295,6 +283,21 @@ fun SolarGraphWidgetContent(
             }
         }
     }
+    RemoteCard(
+        colors = RemoteCardDefaults.cardColors(containerColor = RemoteColor(Color.TRANSPARENT)),
+        modifier = RemoteModifier.fillMaxSize(),
+        onClick = rememberPendingIntentAction { context ->
+            val intent = Intent(context, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            }
+            PendingIntent.getActivity(
+                context,
+                0,
+                intent,
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+            )
+        }
+    ) {}
 }
 
 @SuppressLint("RestrictedApi")
