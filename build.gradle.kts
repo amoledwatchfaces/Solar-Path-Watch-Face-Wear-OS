@@ -14,8 +14,8 @@ tasks.register("clean", Delete::class) {
 
 buildscript {
     /** Set version for wear & watchface modules **/
-    extra.set("versionCode", 10000035)
-    extra.set("versionName", "1.3.5")
+    extra.set("versionCode", 10000036)
+    extra.set("versionName", "1.3.6")
     extra.set("namespace", "com.amoledwatchfaces.solarpath")
 
     dependencies {

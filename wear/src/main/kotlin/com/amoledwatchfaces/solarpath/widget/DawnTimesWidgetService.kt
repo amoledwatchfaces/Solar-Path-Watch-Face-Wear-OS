@@ -213,7 +213,7 @@ fun DawnTimesWidgetContent(
                 horizontalArrangement = RemoteArrangement.SpaceBetween
             ) {
                 RemoteRow(
-                    modifier = RemoteModifier.weight(5f.rf),
+                    modifier = RemoteModifier.weight(4.8f.rf),
                     verticalAlignment = RemoteAlignment.CenterVertically,
                     horizontalArrangement = RemoteArrangement.spacedBy(2.rdp)
                 ){
@@ -234,11 +234,12 @@ fun DawnTimesWidgetContent(
                     )
                 }
                 RemoteText(
-                    modifier = RemoteModifier.weight(2f.rf),
+                    modifier = RemoteModifier.weight(2.2f.rf),
                     textAlign = RemoteTextAlign.End,
                     style = RemoteMaterialTheme.typography.labelMedium,
                     color = RemoteMaterialTheme.colorScheme.secondary,
-                    text = RemoteTimeTextDefaults.defaultTimeString()
+                    text = RemoteTimeTextDefaults.defaultTimeString(),
+                    maxLines = 1
                 )
             }
             RemoteColumn(
