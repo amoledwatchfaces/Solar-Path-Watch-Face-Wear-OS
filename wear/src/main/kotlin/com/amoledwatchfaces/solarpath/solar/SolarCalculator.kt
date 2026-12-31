@@ -53,7 +53,6 @@ object SolarCalculator {
         cache.clear()
     }
 
-    @Synchronized
     private fun getOrCalculateDailyEvents(
         lat: Double,
         lon: Double,
@@ -66,10 +65,21 @@ object SolarCalculator {
             latE4 = (lat * 10000).toLong(),
             lonE4 = (lon * 10000).toLong()
         )
-        val cached = cache[key]
-        if (cached != null) {
-            return cached
+        cache[key]?.let { return it }
+
+        return synchronized(this) {
+            cache[key]?.let { return@synchronized it }
+            calculateDailyEventsLocked(lat, lon, date, zoneId, key)
         }
+    }
+
+    private fun calculateDailyEventsLocked(
+        lat: Double,
+        lon: Double,
+        date: LocalDate,
+        zoneId: ZoneId,
+        key: CacheKey
+    ): DailySolarEvents {
 
         val startInstant = Instant.fromEpochMilliseconds(
             date.atStartOfDay(zoneId).toInstant().toEpochMilli()

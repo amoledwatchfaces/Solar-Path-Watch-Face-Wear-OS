@@ -4,7 +4,6 @@ import android.annotation.SuppressLint
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.graphics.Color
 import android.text.format.DateFormat
 import androidx.compose.remote.creation.compose.action.rememberPendingIntentAction
 import androidx.compose.remote.creation.compose.capture.RemoteImageVector
@@ -21,6 +20,7 @@ import androidx.compose.remote.creation.compose.layout.RemoteRow
 import androidx.compose.remote.creation.compose.layout.RemoteTime
 import androidx.compose.remote.creation.compose.modifier.RemoteModifier
 import androidx.compose.remote.creation.compose.modifier.background
+import androidx.compose.remote.creation.compose.modifier.clickable
 import androidx.compose.remote.creation.compose.modifier.fillMaxHeight
 import androidx.compose.remote.creation.compose.modifier.fillMaxSize
 import androidx.compose.remote.creation.compose.modifier.fillMaxWidth
@@ -28,7 +28,6 @@ import androidx.compose.remote.creation.compose.modifier.padding
 import androidx.compose.remote.creation.compose.modifier.size
 import androidx.compose.remote.creation.compose.shaders.RemoteBrush
 import androidx.compose.remote.creation.compose.shaders.solidColor
-import androidx.compose.remote.creation.compose.state.RemoteColor
 import androidx.compose.remote.creation.compose.state.RemotePaint
 import androidx.compose.remote.creation.compose.state.RemotePaintingStyle
 import androidx.compose.remote.creation.compose.state.RemoteString
@@ -54,8 +53,6 @@ import androidx.glance.wear.WearWidgetData
 import androidx.glance.wear.WearWidgetDocument
 import androidx.glance.wear.core.WearWidgetParams
 import androidx.wear.compose.material3.dynamicColorScheme
-import androidx.wear.compose.remote.material3.RemoteCard
-import androidx.wear.compose.remote.material3.RemoteCardDefaults
 import androidx.wear.compose.remote.material3.RemoteColorScheme
 import androidx.wear.compose.remote.material3.RemoteIcon
 import androidx.wear.compose.remote.material3.RemoteMaterialTheme
@@ -67,7 +64,9 @@ import com.amoledwatchfaces.solarpath.presentation.MainActivity
 import com.amoledwatchfaces.solarpath.presentation.ui.appColorScheme
 import com.amoledwatchfaces.solarpath.solar.SolarCalculator
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.ZoneId
 import java.util.Date
@@ -98,25 +97,27 @@ class SolarGraphWidget(
         context: Context,
         params: WearWidgetParams
     ): WearWidgetData {
-        val preferences = dataStore?.data?.first() ?: UserPreferences(
-            latitude = 51.5074,
-            longitude = -0.1278,
-            locationName = "London"
-        )
+        val (preferences, solarData) = withContext(Dispatchers.IO) {
+            val prefs = dataStore?.data?.first() ?: UserPreferences(
+                latitude = 51.5074,
+                longitude = -0.1278,
+                locationName = "London"
+            )
+            val hasLoc = prefs.latitude != 0.0 || prefs.longitude != 0.0
+            val data = if (hasLoc) {
+                SolarCalculator.calculateSolarData(
+                    lat = prefs.latitude,
+                    lon = prefs.longitude,
+                    currentTimeMillis = System.currentTimeMillis()
+                )
+            } else null
+            prefs to data
+        }
         val colorScheme = dynamicColorScheme(context) ?: appColorScheme
         val remoteColorScheme = RemoteColorScheme(colorScheme)
         val backgroundColor = colorScheme.surfaceContainer.rc
 
         val hasLocation = preferences.latitude != 0.0 || preferences.longitude != 0.0
-        val currentTime = System.currentTimeMillis()
-
-        val solarData = if (hasLocation) {
-            SolarCalculator.calculateSolarData(
-                lat = preferences.latitude,
-                lon = preferences.longitude,
-                currentTimeMillis = currentTime
-            )
-        } else null
 
         val timeFormat = DateFormat.getTimeFormat(context)
 
@@ -174,9 +175,21 @@ fun SolarGraphWidgetContent(
 ) {
     RemoteBox(
         modifier = RemoteModifier
-            .background(RemoteCardDefaults.cardColors().containerColor)
-            .padding(4f.rf)
             .fillMaxSize()
+            .clickable(
+                rememberPendingIntentAction { context ->
+                    val intent = Intent(context, MainActivity::class.java).apply {
+                        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                    }
+                    PendingIntent.getActivity(
+                        context,
+                        0,
+                        intent,
+                        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+                    )
+                }
+            )
+            .padding(4f.rf)
     ) {
         RemoteColumn(
             modifier = RemoteModifier.fillMaxWidth().fillMaxHeight(),
@@ -280,22 +293,6 @@ fun SolarGraphWidgetContent(
             }
         }
     }
-    // Only Nicer Click effect
-    RemoteCard(
-        colors = RemoteCardDefaults.cardColors(containerColor = RemoteColor(Color.TRANSPARENT)),
-        modifier = RemoteModifier.fillMaxSize(),
-        onClick = rememberPendingIntentAction { context ->
-            val intent = Intent(context, MainActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            }
-            PendingIntent.getActivity(
-                context,
-                0,
-                intent,
-                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-            )
-        }
-    ) {}
 }
 
 @SuppressLint("RestrictedApi")
@@ -308,7 +305,7 @@ private fun SolarArcGraphCanvas(
     @Suppress("UNUSED_PARAMETER") noonMinute: Float
 ) {
     val colorScheme = RemoteMaterialTheme.colorScheme
-    val containerColor = RemoteCardDefaults.cardColors().containerColor
+    val containerColor = colorScheme.surfaceContainer
 
     val hasValidSolar = hasLocation && sunriseMinute >= 0f && sunsetMinute > sunriseMinute
     val srMin = if (hasValidSolar) sunriseMinute else 360f

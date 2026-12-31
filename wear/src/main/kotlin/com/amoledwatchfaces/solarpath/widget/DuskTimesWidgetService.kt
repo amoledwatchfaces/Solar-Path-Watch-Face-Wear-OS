@@ -4,7 +4,6 @@ import android.annotation.SuppressLint
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.graphics.Color
 import android.text.format.DateFormat
 import androidx.compose.remote.creation.compose.action.rememberPendingIntentAction
 import androidx.compose.remote.creation.compose.capture.RemoteImageVector
@@ -12,22 +11,22 @@ import androidx.compose.remote.creation.compose.capture.vectorResource
 import androidx.compose.remote.creation.compose.layout.RemoteAlignment
 import androidx.compose.remote.creation.compose.layout.RemoteArrangement
 import androidx.compose.remote.creation.compose.layout.RemoteBox
+import androidx.compose.remote.creation.compose.layout.RemoteCanvas
 import androidx.compose.remote.creation.compose.layout.RemoteColumn
 import androidx.compose.remote.creation.compose.layout.RemoteComposable
 import androidx.compose.remote.creation.compose.layout.RemoteRow
 import androidx.compose.remote.creation.compose.layout.RemoteTime
 import androidx.compose.remote.creation.compose.modifier.RemoteModifier
 import androidx.compose.remote.creation.compose.modifier.background
-import androidx.compose.remote.creation.compose.modifier.border
-import androidx.compose.remote.creation.compose.modifier.clip
+import androidx.compose.remote.creation.compose.modifier.clickable
 import androidx.compose.remote.creation.compose.modifier.fillMaxHeight
 import androidx.compose.remote.creation.compose.modifier.fillMaxSize
 import androidx.compose.remote.creation.compose.modifier.fillMaxWidth
 import androidx.compose.remote.creation.compose.modifier.padding
 import androidx.compose.remote.creation.compose.modifier.size
-import androidx.compose.remote.creation.compose.shapes.RemoteCircleShape
 import androidx.compose.remote.creation.compose.state.RemoteBoolean
-import androidx.compose.remote.creation.compose.state.RemoteColor
+import androidx.compose.remote.creation.compose.state.RemotePaint
+import androidx.compose.remote.creation.compose.state.RemotePaintingStyle
 import androidx.compose.remote.creation.compose.state.RemoteString
 import androidx.compose.remote.creation.compose.state.rb
 import androidx.compose.remote.creation.compose.state.rc
@@ -45,8 +44,6 @@ import androidx.glance.wear.WearWidgetData
 import androidx.glance.wear.WearWidgetDocument
 import androidx.glance.wear.core.WearWidgetParams
 import androidx.wear.compose.material3.dynamicColorScheme
-import androidx.wear.compose.remote.material3.RemoteCard
-import androidx.wear.compose.remote.material3.RemoteCardDefaults
 import androidx.wear.compose.remote.material3.RemoteColorScheme
 import androidx.wear.compose.remote.material3.RemoteIcon
 import androidx.wear.compose.remote.material3.RemoteMaterialTheme
@@ -58,7 +55,9 @@ import com.amoledwatchfaces.solarpath.presentation.MainActivity
 import com.amoledwatchfaces.solarpath.presentation.ui.appColorScheme
 import com.amoledwatchfaces.solarpath.solar.SolarCalculator
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.ZoneId
 import java.util.Date
@@ -85,25 +84,27 @@ class DuskTimesWidget(
         context: Context,
         params: WearWidgetParams
     ): WearWidgetData {
-        val preferences = dataStore?.data?.first() ?: UserPreferences(
-            latitude = 51.5074,
-            longitude = -0.1278,
-            locationName = "London"
-        )
+        val (preferences, solarData) = withContext(Dispatchers.IO) {
+            val prefs = dataStore?.data?.first() ?: UserPreferences(
+                latitude = 51.5074,
+                longitude = -0.1278,
+                locationName = "London"
+            )
+            val hasLoc = prefs.latitude != 0.0 || prefs.longitude != 0.0
+            val data = if (hasLoc) {
+                SolarCalculator.calculateSolarData(
+                    lat = prefs.latitude,
+                    lon = prefs.longitude,
+                    currentTimeMillis = System.currentTimeMillis()
+                )
+            } else null
+            prefs to data
+        }
         val colorScheme = dynamicColorScheme(context) ?: appColorScheme
         val remoteColorScheme = RemoteColorScheme(colorScheme)
         val backgroundColor = colorScheme.surfaceContainer.rc
 
         val hasLocation = preferences.latitude != 0.0 || preferences.longitude != 0.0
-        val currentTime = System.currentTimeMillis()
-
-        val solarData = if (hasLocation) {
-            SolarCalculator.calculateSolarData(
-                lat = preferences.latitude,
-                lon = preferences.longitude,
-                currentTimeMillis = currentTime
-            )
-        } else null
 
         val timeFormat = DateFormat.getTimeFormat(context)
 
@@ -208,9 +209,20 @@ fun DuskTimesWidgetContent(
     RemoteBox(
         modifier = RemoteModifier
             .fillMaxSize()
-            .background(RemoteCardDefaults.cardColors().containerColor)
+            .clickable(
+                rememberPendingIntentAction { context ->
+                    val intent = Intent(context, MainActivity::class.java).apply {
+                        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                    }
+                    PendingIntent.getActivity(
+                        context,
+                        0,
+                        intent,
+                        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+                    )
+                }
+            )
             .padding(4f.rf)
-
     ){
         RemoteColumn(
             modifier = RemoteModifier.fillMaxWidth().fillMaxHeight(),
@@ -304,24 +316,6 @@ fun DuskTimesWidgetContent(
             }
         }
     }
-    // Only Nicer Click effect
-    RemoteCard(
-        colors = RemoteCardDefaults.cardColors(containerColor = RemoteColor(Color.TRANSPARENT)),
-        modifier =
-            RemoteModifier
-                .fillMaxSize(),
-        onClick = rememberPendingIntentAction { context ->
-            val intent = Intent(context, MainActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            }
-            PendingIntent.getActivity(
-                context,
-                0,
-                intent,
-                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-            )
-        }
-    ){}
 }
 
 @SuppressLint("RestrictedApi")
@@ -346,10 +340,15 @@ fun MilestoneItemRow(
         colorScheme.primary,
         isPast.select(colorScheme.outlineVariant, colorScheme.outline)
     )
-    val fillColor = isNext.select(
-        colorScheme.primary,
-        RemoteColor(Color.TRANSPARENT)
-    )
+    val dotStrokePaint = RemotePaint {
+        color = dotColor
+        style = RemotePaintingStyle.Stroke
+        strokeWidth = 1.5f.rf
+    }
+    val dotFillPaint = RemotePaint {
+        color = colorScheme.primary
+        style = RemotePaintingStyle.Fill
+    }
 
     RemoteRow(
         modifier = RemoteModifier.fillMaxWidth(),
@@ -361,13 +360,13 @@ fun MilestoneItemRow(
             verticalAlignment = RemoteAlignment.CenterVertically,
             horizontalArrangement = RemoteArrangement.spacedBy(6.rdp)
         ) {
-            RemoteBox(
-                modifier = RemoteModifier
-                    .size(6.rdp)
-                    .clip(RemoteCircleShape)
-                    .background(fillColor)
-                    .border(1.5f.rdp, dotColor, RemoteCircleShape)
-            ){}
+            RemoteCanvas(modifier = RemoteModifier.size(6.rdp)) {
+                val radius = (width * 0.5f) - 0.75f.rf
+                drawConditionally(isNext) {
+                    drawCircle(paint = dotFillPaint, radius = radius, center = center)
+                }
+                drawCircle(paint = dotStrokePaint, radius = radius, center = center)
+            }
             RemoteText(
                 text = name.rs,
                 style = RemoteMaterialTheme.typography.bodySmall,
