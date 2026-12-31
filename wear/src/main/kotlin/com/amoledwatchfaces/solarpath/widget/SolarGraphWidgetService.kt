@@ -6,9 +6,9 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.text.format.DateFormat
-import androidx.compose.remote.creation.RemotePath
-import androidx.compose.remote.creation.compose.action.pendingIntentAction
+import androidx.compose.remote.creation.compose.action.rememberPendingIntentAction
 import androidx.compose.remote.creation.compose.capture.RemoteImageVector
+import androidx.compose.remote.creation.compose.capture.path
 import androidx.compose.remote.creation.compose.capture.vectorResource
 import androidx.compose.remote.creation.compose.layout.RemoteAlignment
 import androidx.compose.remote.creation.compose.layout.RemoteArrangement
@@ -26,9 +26,14 @@ import androidx.compose.remote.creation.compose.modifier.fillMaxSize
 import androidx.compose.remote.creation.compose.modifier.fillMaxWidth
 import androidx.compose.remote.creation.compose.modifier.padding
 import androidx.compose.remote.creation.compose.modifier.size
+import androidx.compose.remote.creation.compose.shaders.RemoteBrush
+import androidx.compose.remote.creation.compose.shaders.solidColor
 import androidx.compose.remote.creation.compose.state.RemoteColor
 import androidx.compose.remote.creation.compose.state.RemotePaint
+import androidx.compose.remote.creation.compose.state.RemotePaintingStyle
 import androidx.compose.remote.creation.compose.state.RemoteString
+import androidx.compose.remote.creation.compose.state.RemoteStrokeCap
+import androidx.compose.remote.creation.compose.state.RemoteStrokeJoin
 import androidx.compose.remote.creation.compose.state.clamp
 import androidx.compose.remote.creation.compose.state.cos
 import androidx.compose.remote.creation.compose.state.rb
@@ -36,21 +41,17 @@ import androidx.compose.remote.creation.compose.state.rc
 import androidx.compose.remote.creation.compose.state.rdp
 import androidx.compose.remote.creation.compose.state.rf
 import androidx.compose.remote.creation.compose.state.rs
-import androidx.compose.remote.creation.compose.text.RemoteTimeDefaults
+import androidx.compose.remote.creation.compose.text.RemoteTextAlign
+import androidx.compose.remote.creation.compose.text.RemoteTextOverflow
+import androidx.compose.remote.creation.compose.vector.RemotePathScope
+import androidx.compose.remote.creation.compose.vector.RemoteVectorPainter
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.PaintingStyle
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.datastore.core.DataStore
 import androidx.glance.wear.AssociateWithGlanceWearWidget
 import androidx.glance.wear.GlanceWearWidget
 import androidx.glance.wear.GlanceWearWidgetService
-import androidx.glance.wear.WearWidgetBrush
 import androidx.glance.wear.WearWidgetData
 import androidx.glance.wear.WearWidgetDocument
-import androidx.glance.wear.color
 import androidx.glance.wear.core.WearWidgetParams
 import androidx.wear.compose.material3.dynamicColorScheme
 import androidx.wear.compose.remote.material3.RemoteCard
@@ -59,6 +60,7 @@ import androidx.wear.compose.remote.material3.RemoteColorScheme
 import androidx.wear.compose.remote.material3.RemoteIcon
 import androidx.wear.compose.remote.material3.RemoteMaterialTheme
 import androidx.wear.compose.remote.material3.RemoteText
+import androidx.wear.compose.remote.material3.RemoteTimeTextDefaults
 import com.amoledwatchfaces.solarpath.R
 import com.amoledwatchfaces.solarpath.data.UserPreferences
 import com.amoledwatchfaces.solarpath.presentation.MainActivity
@@ -123,7 +125,13 @@ class SolarGraphWidget(
         val noonMinute = solarData?.let { epochToMinuteOfDay(it.solarNoonEpoch) } ?: -1f
 
         return WearWidgetDocument(
-            background = WearWidgetBrush.color(backgroundColor)
+            background = {
+                RemoteBox(
+                    modifier = RemoteModifier
+                        .fillMaxSize()
+                        .background(backgroundColor)
+                ) {}
+            }
         ) {
             RemoteMaterialTheme(colorScheme = remoteColorScheme) {
                 SolarGraphWidgetContent(
@@ -181,7 +189,7 @@ fun SolarGraphWidgetContent(
                 horizontalArrangement = RemoteArrangement.SpaceBetween
             ) {
                 RemoteRow(
-                    modifier = RemoteModifier.weight(5f),
+                    modifier = RemoteModifier.weight(5f.rf),
                     verticalAlignment = RemoteAlignment.CenterVertically,
                     horizontalArrangement = RemoteArrangement.spacedBy(2.rdp)
                 ) {
@@ -197,21 +205,21 @@ fun SolarGraphWidgetContent(
                         text = if (!hasLocation) RemoteString("- -") else locationName.rs,
                         style = RemoteMaterialTheme.typography.titleSmall,
                         color = RemoteMaterialTheme.colorScheme.secondaryDim,
-                        overflow = TextOverflow.Ellipsis,
+                        overflow = RemoteTextOverflow.Ellipsis,
                         maxLines = 1
                     )
                 }
                 RemoteText(
-                    modifier = RemoteModifier.weight(2f),
-                    textAlign = TextAlign.End,
+                    modifier = RemoteModifier.weight(2f.rf),
+                    textAlign = RemoteTextAlign.End,
                     style = RemoteMaterialTheme.typography.labelMedium,
                     color = RemoteMaterialTheme.colorScheme.secondary,
-                    text = RemoteTimeDefaults.defaultTimeString()
+                    text = RemoteTimeTextDefaults.defaultTimeString()
                 )
             }
 
             RemoteBox(
-                modifier = RemoteModifier.fillMaxWidth().weight(1f),
+                modifier = RemoteModifier.fillMaxWidth().weight(1f.rf),
                 contentAlignment = RemoteAlignment.Center
             ) {
                 SolarArcGraphCanvas(
@@ -275,7 +283,7 @@ fun SolarGraphWidgetContent(
     RemoteCard(
         colors = RemoteCardDefaults.cardColors(containerColor = RemoteColor(Color.TRANSPARENT)),
         modifier = RemoteModifier.fillMaxSize(),
-        onClick = pendingIntentAction { context ->
+        onClick = rememberPendingIntentAction { context ->
             val intent = Intent(context, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
             }
@@ -319,42 +327,31 @@ private fun SolarArcGraphCanvas(
         currentMinute.isLessThan(srMin.rf).or(currentMinute.isGreaterThan(ssMin.rf))
     } else false.rb
 
+    val nightCurveColor = if (hasValidSolar) colorScheme.outline else colorScheme.outlineVariant
+    val dayCurveColor = if (hasValidSolar) colorScheme.primary else colorScheme.outlineVariant
+
     val horizonPaint = RemotePaint {
         color = colorScheme.outlineVariant
-        style = PaintingStyle.Stroke
+        style = RemotePaintingStyle.Stroke
         strokeWidth = 2f.rf
-        strokeCap = StrokeCap.Round
-    }
-    val nightCurvePaint = RemotePaint {
-        color = if (hasValidSolar) colorScheme.outline else colorScheme.outlineVariant
-        style = PaintingStyle.Stroke
-        strokeWidth = 4f.rf
-        strokeCap = StrokeCap.Round
-        strokeJoin = StrokeJoin.Round
-    }
-    val dayCurvePaint = RemotePaint {
-        color = if (hasValidSolar) colorScheme.primary else colorScheme.outlineVariant
-        style = PaintingStyle.Stroke
-        strokeWidth = 5f.rf
-        strokeCap = StrokeCap.Round
-        strokeJoin = StrokeJoin.Round
+        strokeCap = RemoteStrokeCap.Round
     }
     val milestoneDotPaint = RemotePaint {
         color = colorScheme.primaryDim
-        style = PaintingStyle.Fill
+        style = RemotePaintingStyle.Fill
     }
     val sunGlowPaint = RemotePaint {
         color = colorScheme.tertiaryDim
-        style = PaintingStyle.Fill
+        style = RemotePaintingStyle.Fill
 
     }
     val sunCutoutPaint = RemotePaint {
         color = containerColor
-        style = PaintingStyle.Fill
+        style = RemotePaintingStyle.Fill
     }
     val sunFillPaint = RemotePaint {
         color = isDayNow.select(colorScheme.tertiary, colorScheme.secondary)
-        style = PaintingStyle.Fill
+        style = RemotePaintingStyle.Fill
     }
 
     RemoteCanvas(
@@ -374,7 +371,7 @@ private fun SolarArcGraphCanvas(
             end = RemoteOffset(width - padX, horizonY)
         )
 
-        fun addCosineCubic(path: RemotePath, t0: Float, t3: Float, moveToStart: Boolean) {
+        fun RemotePathScope.addCosineCubic(t0: Float, t3: Float, moveToStart: Boolean) {
             val u0 = t0 / 1440f
             val u3 = t3 / 1440f
             val du = (u3 - u0) / 3f
@@ -392,7 +389,7 @@ private fun SolarArcGraphCanvas(
             if (moveToStart) {
                 val x0 = padX + (graphW * u0)
                 val y0 = topPad + (graphH * v0)
-                path.moveTo(x0.floatId, y0.floatId)
+                moveTo(x0, y0)
             }
 
             val x1 = padX + (graphW * (u0 + du))
@@ -402,29 +399,44 @@ private fun SolarArcGraphCanvas(
             val x3 = padX + (graphW * u3)
             val y3 = topPad + (graphH * v3)
 
-            path.cubicTo(
-                x1.floatId, y1.floatId,
-                x2.floatId, y2.floatId,
-                x3.floatId, y3.floatId
-            )
+            curveTo(x1, y1, x2, y2, x3, y3)
         }
 
-        // Night path (pre-dawn [0...srMin] and post-dusk [ssMin...1440])
-        val nightPath = RemotePath()
-        val preDawnMid = srMin * 0.5f
-        addCosineCubic(nightPath, 0f, preDawnMid, moveToStart = true)
-        addCosineCubic(nightPath, preDawnMid, srMin, moveToStart = false)
+        val solarPathsVector = RemoteImageVector.Builder(
+            viewportWidth = width,
+            viewportHeight = height,
+        ).apply {
+            // Night path (pre-dawn [0...srMin] and post-dusk [ssMin...1440])
+            path(
+                stroke = RemoteBrush.solidColor(nightCurveColor),
+                strokeLineWidth = 4f.rf,
+                strokeLineCap = RemoteStrokeCap.Round,
+                strokeLineJoin = RemoteStrokeJoin.Round,
+            ) {
+                val preDawnMid = srMin * 0.5f
+                addCosineCubic(0f, preDawnMid, moveToStart = true)
+                addCosineCubic(preDawnMid, srMin, moveToStart = false)
 
-        val postDuskMid = (ssMin + 1440f) * 0.5f
-        addCosineCubic(nightPath, ssMin, postDuskMid, moveToStart = true)
-        addCosineCubic(nightPath, postDuskMid, 1440f, moveToStart = false)
-        drawPath(path = nightPath, paint = nightCurvePaint)
+                val postDuskMid = (ssMin + 1440f) * 0.5f
+                addCosineCubic(ssMin, postDuskMid, moveToStart = true)
+                addCosineCubic(postDuskMid, 1440f, moveToStart = false)
+            }
 
-        // Day path (morning [srMin...centerMin] and afternoon [centerMin...ssMin])
-        val dayPath = RemotePath()
-        addCosineCubic(dayPath, srMin, centerMin, moveToStart = true)
-        addCosineCubic(dayPath, centerMin, ssMin, moveToStart = false)
-        drawPath(path = dayPath, paint = dayCurvePaint)
+            // Day path (morning [srMin...centerMin] and afternoon [centerMin...ssMin])
+            path(
+                stroke = RemoteBrush.solidColor(dayCurveColor),
+                strokeLineWidth = 5f.rf,
+                strokeLineCap = RemoteStrokeCap.Round,
+                strokeLineJoin = RemoteStrokeJoin.Round,
+            ) {
+                addCosineCubic(srMin, centerMin, moveToStart = true)
+                addCosineCubic(centerMin, ssMin, moveToStart = false)
+            }
+        }.build()
+
+        with(RemoteVectorPainter(solarPathsVector)) {
+            draw()
+        }
 
         if (hasValidSolar) {
             // Horizon intersection dots at Sunrise and Sunset

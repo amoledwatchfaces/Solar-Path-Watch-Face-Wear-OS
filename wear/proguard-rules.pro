@@ -6,3 +6,8 @@
 
 # Keep the data package if you have any data classes here used with serialization
 -keep class com.amoledwatchfaces.solarpath.data.** { *; }
+
+# Keep runtime annotations for Wear widgets
+-keepattributes RuntimeVisibleAnnotations
+-keep @interface androidx.glance.wear.AssociateWithGlanceWearWidget { *; }
+-keep @androidx.glance.wear.AssociateWithGlanceWearWidget class *

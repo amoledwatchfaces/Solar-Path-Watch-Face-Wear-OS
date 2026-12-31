@@ -10,8 +10,17 @@ import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
+import androidx.datastore.core.DataStore
 import androidx.wear.watchface.complications.datasource.ComplicationDataSourceUpdateRequester
 import com.amoledwatchfaces.solarpath.complication.SolarPathComplicationService
+import com.amoledwatchfaces.solarpath.data.UserPreferences
+import com.amoledwatchfaces.solarpath.widget.DawnTimesWidget
+import com.amoledwatchfaces.solarpath.widget.DuskTimesWidget
+import com.amoledwatchfaces.solarpath.widget.SolarGraphWidget
+import dagger.hilt.EntryPoint
+import dagger.hilt.InstallIn
+import dagger.hilt.android.EntryPointAccessors
+import dagger.hilt.components.SingletonComponent
 import kotlin.math.abs
 
 fun formatCoordinate(coordinate: Double, isLatitude: Boolean): String {
@@ -56,13 +65,21 @@ fun Context.updateComplications() {
     req.requestUpdateAll()
 }
 
-@Suppress("UNCHECKED_CAST")
-fun Context.updateWidgets() {
+@EntryPoint
+@InstallIn(SingletonComponent::class)
+interface WidgetDataStoreEntryPoint {
+    fun userPreferencesDataStore(): DataStore<UserPreferences>
+}
+
+suspend fun Context.updateWidgets() {
     try {
-        val updater = androidx.wear.tiles.TileService.getUpdater(this)
-        updater.requestUpdate(com.amoledwatchfaces.solarpath.widget.DuskTimesWidgetService::class.java as Any as Class<out androidx.wear.tiles.TileService>)
-        updater.requestUpdate(com.amoledwatchfaces.solarpath.widget.DawnTimesWidgetService::class.java as Any as Class<out androidx.wear.tiles.TileService>)
-        updater.requestUpdate(com.amoledwatchfaces.solarpath.widget.SolarGraphWidgetService::class.java as Any as Class<out androidx.wear.tiles.TileService>)
+        val dataStore = EntryPointAccessors.fromApplication(
+            applicationContext,
+            WidgetDataStoreEntryPoint::class.java
+        ).userPreferencesDataStore()
+        DuskTimesWidget(dataStore).triggerUpdateAll(this)
+        DawnTimesWidget(dataStore).triggerUpdateAll(this)
+        SolarGraphWidget(dataStore).triggerUpdateAll(this)
     } catch (e: Exception) {
         android.util.Log.w("ContextUtils", "Failed to update widgets", e)
     }

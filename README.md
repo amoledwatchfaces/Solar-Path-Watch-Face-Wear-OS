@@ -177,7 +177,7 @@ The integrated Wear OS companion application provides astronomical calculations 
 - **Watch Face**: [Watch Face Format (WFF v4 & v5)](https://developer.android.com/training/wearables/wff) XML rendered natively by the Wear OS system.
 - **Deployment**: [AndroidX Watch Face Push](https://developer.android.com/reference/androidx/wear/watchfacepush/package-summary) (`androidx.wear.watchfacepush:1.0.0`).
 - **UI & Presentation**: [Jetpack Compose for Wear OS](https://developer.android.com/training/wearables/compose) using **Wear Material 3**.
-- **Widgets & Tiles**: [Jetpack Glance for Wear OS](https://developer.android.com/training/wearables/compose/glance) (`androidx.glance.wear:1.0.0-alpha20`), **AndroidX Wear Tiles** (`androidx.wear.tiles:1.6.2`), and **Remote Compose** (`androidx.compose.remote:remote-creation-compose:1.0.0-alpha21`) for high-performance canvas rendering.
+- **Widgets & Tiles**: [Jetpack Glance for Wear OS](https://developer.android.com/training/wearables/compose/glance) (`androidx.glance.wear:1.0.0-alpha25`), **AndroidX Wear Tiles** (`androidx.wear.tiles:1.6.2`), and **Remote Compose** (`androidx.compose.remote:remote-creation-compose:1.0.0-alpha26`) for high-performance canvas rendering.
 - **Astronomy Engine**: [Kastro](https://github.com/Yox/kastro) — 100% on-device astronomical calculations (no external APIs or network required).
 - **Location**: Privacy-friendly Approximate Location (`ACCESS_COARSE_LOCATION`) via Google Play Services Location (`play-services-location:21.4.0`) with `Geocoder`.
 - **Dependency Injection**: [Dagger Hilt](https://dagger.dev/hilt/) (`hilt-android:2.60.1`).

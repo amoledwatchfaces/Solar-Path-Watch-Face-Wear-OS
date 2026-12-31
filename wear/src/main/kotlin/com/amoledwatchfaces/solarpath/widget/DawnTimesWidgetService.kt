@@ -6,7 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.text.format.DateFormat
-import androidx.compose.remote.creation.compose.action.pendingIntentAction
+import androidx.compose.remote.creation.compose.action.rememberPendingIntentAction
 import androidx.compose.remote.creation.compose.capture.RemoteImageVector
 import androidx.compose.remote.creation.compose.capture.vectorResource
 import androidx.compose.remote.creation.compose.layout.RemoteAlignment
@@ -30,18 +30,15 @@ import androidx.compose.remote.creation.compose.state.rc
 import androidx.compose.remote.creation.compose.state.rdp
 import androidx.compose.remote.creation.compose.state.rf
 import androidx.compose.remote.creation.compose.state.rs
-import androidx.compose.remote.creation.compose.text.RemoteTimeDefaults
+import androidx.compose.remote.creation.compose.text.RemoteTextAlign
+import androidx.compose.remote.creation.compose.text.RemoteTextOverflow
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.datastore.core.DataStore
 import androidx.glance.wear.AssociateWithGlanceWearWidget
 import androidx.glance.wear.GlanceWearWidget
 import androidx.glance.wear.GlanceWearWidgetService
-import androidx.glance.wear.WearWidgetBrush
 import androidx.glance.wear.WearWidgetData
 import androidx.glance.wear.WearWidgetDocument
-import androidx.glance.wear.color
 import androidx.glance.wear.core.WearWidgetParams
 import androidx.wear.compose.material3.dynamicColorScheme
 import androidx.wear.compose.remote.material3.RemoteCard
@@ -50,6 +47,7 @@ import androidx.wear.compose.remote.material3.RemoteColorScheme
 import androidx.wear.compose.remote.material3.RemoteIcon
 import androidx.wear.compose.remote.material3.RemoteMaterialTheme
 import androidx.wear.compose.remote.material3.RemoteText
+import androidx.wear.compose.remote.material3.RemoteTimeTextDefaults
 import com.amoledwatchfaces.solarpath.R
 import com.amoledwatchfaces.solarpath.data.UserPreferences
 import com.amoledwatchfaces.solarpath.presentation.MainActivity
@@ -112,7 +110,13 @@ class DawnTimesWidget(
         val noonMinute = solarData?.let { epochToMinuteOfDay(it.solarNoonEpoch) } ?: -1f
 
         return WearWidgetDocument(
-            background = WearWidgetBrush.color(backgroundColor)
+            background = {
+                RemoteBox(
+                    modifier = RemoteModifier
+                        .fillMaxSize()
+                        .background(backgroundColor)
+                ) {}
+            }
         ) {
             RemoteMaterialTheme(colorScheme = remoteColorScheme) {
                 DawnTimesWidgetContent(
@@ -209,7 +213,7 @@ fun DawnTimesWidgetContent(
                 horizontalArrangement = RemoteArrangement.SpaceBetween
             ) {
                 RemoteRow(
-                    modifier = RemoteModifier.weight(5f),
+                    modifier = RemoteModifier.weight(5f.rf),
                     verticalAlignment = RemoteAlignment.CenterVertically,
                     horizontalArrangement = RemoteArrangement.spacedBy(2.rdp)
                 ){
@@ -225,16 +229,16 @@ fun DawnTimesWidgetContent(
                         text = if (!hasLocation) RemoteString("- -") else locationName.rs,
                         style = RemoteMaterialTheme.typography.titleSmall,
                         color = RemoteMaterialTheme.colorScheme.secondaryDim,
-                        overflow = TextOverflow.Ellipsis,
+                        overflow = RemoteTextOverflow.Ellipsis,
                         maxLines = 1
                     )
                 }
                 RemoteText(
-                    modifier = RemoteModifier.weight(2f),
-                    textAlign = TextAlign.End,
+                    modifier = RemoteModifier.weight(2f.rf),
+                    textAlign = RemoteTextAlign.End,
                     style = RemoteMaterialTheme.typography.labelMedium,
                     color = RemoteMaterialTheme.colorScheme.secondary,
-                    text = RemoteTimeDefaults.defaultTimeString()
+                    text = RemoteTimeTextDefaults.defaultTimeString()
                 )
             }
             RemoteColumn(
@@ -295,7 +299,7 @@ fun DawnTimesWidgetContent(
         modifier =
             RemoteModifier
                 .fillMaxSize(),
-        onClick = pendingIntentAction { context ->
+        onClick = rememberPendingIntentAction { context ->
             val intent = Intent(context, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
             }
